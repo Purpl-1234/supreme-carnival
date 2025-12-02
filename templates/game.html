@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adventure Game - Magic RPG</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #eee;
+            padding: 20px;
+        }
+
+        #gameContainer {
+            width: 100%;
+            max-width: 1200px;
+            background: #0f3460;
+            border: 3px solid #e94560;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.5);
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #e94560;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+        }
+
+        #menuScreen, #classSelectScreen, #locationSelectScreen, #battleScreen {
+            display: none;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .section {
+            background: #16213e;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #e94560;
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .button {
+            background: linear-gradient(135deg, #e94560 0%, #d63447 100%);
+            color: white;
+            border: 2px solid #e94560;
+            padding: 15px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(233, 69, 96, 0.4);
+            font-family: 'Courier New', monospace;
+        }
+
+        .button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(233, 69, 96, 0.6);
+            background: linear-gradient(135deg, #f05070 0%, #e94560 100%);
+        }
+
+        .button:active {
+            transform: scale(0.98);
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .hp-bar, .mana-bar {
+            width: 100%;
+            height: 20px;
+            background: #0f3460;
+            border: 2px solid #666;
+            border-radius: 3px;
+            margin: 5px 0;
+            overflow: hidden;
+        }
+
+        .hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4444 0%, #ff8888 100%);
+            width: 100%;
+        }
+
+        .mana-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4444ff 0%, #8888ff 100%);
+            width: 100%;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .stat-box {
+            background: #0f3460;
+            padding: 15px;
+            border-radius: 5px;
+            border: 1px solid #e94560;
+        }
+
+        .battle-log {
+            background: #0f3460;
+            padding: 15px;
+            border: 1px solid #e94560;
+            border-radius: 5px;
+            height: 150px;
+            overflow-y: auto;
+            margin: 10px 0;
+            font-size: 12px;
+        }
+
+        .log-entry {
+            color: #aaa;
+            margin: 3px 0;
+            border-bottom: 1px dotted #333;
+        }
+
+        .log-entry.action {
+            color: #ffd700;
+        }
+
+        .log-entry.damage {
+            color: #ff4444;
+        }
+
+        .log-entry.heal {
+            color: #44ff44;
+        }
+
+        .enemy-panel {
+            background: #16213e;
+            padding: 15px;
+            border: 2px solid #ff4444;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .enemy-name {
+            color: #ff4444;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .message {
+            text-align: center;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .message.success {
+            background: #1a4d2e;
+            color: #4caf50;
+        }
+
+        .message.error {
+            background: #4d1a1a;
+            color: #ff6b6b;
+        }
+
+        .message.info {
+            background: #1a2f4d;
+            color: #64b5f6;
+        }
+
+        h2 {
+            color: #e94560;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+
+        h3 {
+            color: #ffd700;
+            margin-top: 15px;
+            margin-bottom: 10px;
+        }
+
+        .victory {
+            color: #4caf50;
+            font-size: 24px;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        }
+
+        .defeat {
+            color: #ff6b6b;
+            font-size: 24px;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <h1>⚔️ ADVENTURE GAME - Magic RPG ⚔️</h1>
+
+        <!-- Menu Screen -->
+        <div id="menuScreen" class="screen active">
+            <div class="section">
+                <h2>Welcome to the Adventure Game</h2>
+                <p style="margin: 20px 0; text-align: center; color: #aaa;">
+                    Choose your class and embark on an epic journey filled with magic, danger, and glory!
+                </p>
+                <div class="button-grid">
+                    <button class="button" onclick="startNewGame()">New Game</button>
+                    <button class="button" onclick="loadGame()">Load Game</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Class Select Screen -->
+        <div id="classSelectScreen" class="screen">
+            <div class="section">
+                <h2>Select Your Class</h2>
+                <p style="margin: 10px 0; color: #aaa;">Choose your character class and begin your adventure!</p>
+                <div class="button-grid" id="classButtons"></div>
+            </div>
+        </div>
+
+        <!-- Location Select Screen -->
+        <div id="locationSelectScreen" class="screen">
+            <div class="section">
+                <h2>Select Battle Location</h2>
+                <p style="margin: 10px 0; color: #aaa;">Choose where to battle.</p>
+                <div class="button-grid" id="locationButtons"></div>
+            </div>
+        </div>
+
+        <!-- Battle Screen -->
+        <div id="battleScreen" class="screen">
+            <div class="section">
+                <h2>⚔️ BATTLE ⚔️</h2>
+                
+                <!-- Player Stats -->
+                <h3>Your Stats</h3>
+                <div class="stat-box">
+                    <div><strong id="playerName">Player</strong> (Level <span id="playerLevel">1</span>)</div>
+                    <div style="margin-top: 10px;">
+                        <div>HP</div>
+                        <div class="hp-bar">
+                            <div id="playerHpBar" class="hp-fill"></div>
+                        </div>
+                        <div id="playerHpText" style="font-size: 12px; color: #aaa;">100/100</div>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <div>Mana</div>
+                        <div class="mana-bar">
+                            <div id="playerManaBar" class="mana-fill"></div>
+                        </div>
+                        <div id="playerManaText" style="font-size: 12px; color: #aaa;">100/100</div>
+                    </div>
+                </div>
+
+                <!-- Enemy Stats -->
+                <h3>Enemy</h3>
+                <div id="enemyPanel" class="enemy-panel">
+                    <div class="enemy-name" id="enemyName">Enemy</div>
+                    <div>HP</div>
+                    <div class="hp-bar">
+                        <div id="enemyHpBar" class="hp-fill"></div>
+                    </div>
+                    <div id="enemyHpText" style="font-size: 12px; color: #aaa;">100/100</div>
+                </div>
+
+                <!-- Battle Log -->
+                <h3>Battle Log</h3>
+                <div class="battle-log" id="battleLog"></div>
+
+                <!-- Action Buttons -->
+                <h3>Actions</h3>
+                <div class="button-grid" id="moveButtons"></div>
+
+                <!-- Battle Result -->
+                <div id="battleResult"></div>
+
+                <!-- Continue Button -->
+                <div style="text-align: center;">
+                    <button id="continueButton" class="button" onclick="continueBattle()" style="display: none; margin-top: 20px;">Continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+
+        async function startNewGame() {
+            await fetch(`${API_BASE}/api/new-game`, { method: 'POST' });
+            showClassSelect();
+        }
+
+        async function loadGame() {
+            alert('Load game feature coming soon!');
+        }
+
+        async function showClassSelect() {
+            const response = await fetch(`${API_BASE}/api/classes`);
+            const data = await response.json();
+            
+            const classButtons = document.getElementById('classButtons');
+            classButtons.innerHTML = '';
+            
+            data.classes.forEach(className => {
+                const btn = document.createElement('button');
+                btn.className = 'button';
+                btn.textContent = className;
+                btn.onclick = () => selectClass(className);
+                classButtons.appendChild(btn);
+            });
+
+            switchScreen('classSelectScreen');
+        }
+
+        async function selectClass(className) {
+            await fetch(`${API_BASE}/api/select-class`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ class_name: className })
+            });
+            
+            showLocationSelect();
+        }
+
+        async function showLocationSelect() {
+            const response = await fetch(`${API_BASE}/api/locations`);
+            const data = await response.json();
+            
+            const locationButtons = document.getElementById('locationButtons');
+            locationButtons.innerHTML = '';
+            
+            data.locations.forEach(location => {
+                const btn = document.createElement('button');
+                btn.className = 'button';
+                btn.textContent = location;
+                btn.onclick = () => selectLocation(location);
+                locationButtons.appendChild(btn);
+            });
+
+            switchScreen('locationSelectScreen');
+        }
+
+        async function selectLocation(location) {
+            await fetch(`${API_BASE}/api/select-location`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ location: location })
+            });
+            
+            showBattle();
+        }
+
+        async function showBattle() {
+            switchScreen('battleScreen');
+            updateBattle();
+        }
+
+        async function updateBattle() {
+            const response = await fetch(`${API_BASE}/api/get-state`);
+            const state = await response.json();
+
+            if (state.player) {
+                document.getElementById('playerName').textContent = state.player.name;
+                document.getElementById('playerLevel').textContent = state.player.level;
+                
+                const hpPercent = (state.player.hp / state.player.max_hp) * 100;
+                document.getElementById('playerHpBar').style.width = hpPercent + '%';
+                document.getElementById('playerHpText').textContent = `${state.player.hp}/${state.player.max_hp}`;
+                
+                const manaPercent = (state.player.mana / state.player.max_mana) * 100;
+                document.getElementById('playerManaBar').style.width = manaPercent + '%';
+                document.getElementById('playerManaText').textContent = `${state.player.mana}/${state.player.max_mana}`;
+
+                // Update move buttons
+                const moveButtons = document.getElementById('moveButtons');
+                moveButtons.innerHTML = '';
+                state.player.moves.forEach(move => {
+                    const btn = document.createElement('button');
+                    btn.className = 'button';
+                    const canUse = state.player.mana >= move.mana_cost;
+                    btn.disabled = !canUse;
+                    btn.textContent = `${move.name} (${move.mana_cost} MP)`;
+                    btn.onclick = () => executeMove(move.name);
+                    moveButtons.appendChild(btn);
+                });
+            }
+
+            if (state.battle) {
+                // Update enemies
+                if (state.battle.enemies.length > 0) {
+                    const enemy = state.battle.enemies[0];
+                    document.getElementById('enemyName').textContent = enemy.name;
+                    const hpPercent = (enemy.hp / enemy.max_hp) * 100;
+                    document.getElementById('enemyHpBar').style.width = hpPercent + '%';
+                    document.getElementById('enemyHpText').textContent = `${enemy.hp}/${enemy.max_hp}`;
+                }
+
+                // Update battle log
+                const battleLog = document.getElementById('battleLog');
+                battleLog.innerHTML = '';
+                state.battle.log.forEach(entry => {
+                    const logEntry = document.createElement('div');
+                    logEntry.className = 'log-entry';
+                    if (entry.includes('HP')) logEntry.className += ' damage';
+                    if (entry.includes('heal')) logEntry.className += ' heal';
+                    logEntry.textContent = entry;
+                    battleLog.appendChild(logEntry);
+                });
+                battleLog.scrollTop = battleLog.scrollHeight;
+
+                // Check if battle is over
+                if (state.battle.over) {
+                    const resultDiv = document.getElementById('battleResult');
+                    if (state.battle.victory) {
+                        resultDiv.innerHTML = '<div class="message success victory">🎉 VICTORY! 🎉</div>';
+                    } else {
+                        resultDiv.innerHTML = '<div class="message error defeat">💀 DEFEAT! 💀</div>';
+                    }
+                    document.getElementById('moveButtons').style.display = 'none';
+                    document.getElementById('continueButton').style.display = 'block';
+                }
+            }
+        }
+
+        async function executeMove(moveName) {
+            await fetch(`${API_BASE}/api/execute-move`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ move_name: moveName })
+            });
+            
+            updateBattle();
+        }
+
+        function continueBattle() {
+            document.getElementById('battleResult').innerHTML = '';
+            document.getElementById('moveButtons').style.display = 'grid';
+            document.getElementById('continueButton').style.display = 'none';
+            showLocationSelect();
+        }
+
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // Initialize
+        window.onload = () => {
+            switchScreen('menuScreen');
+        };
+    </script>
+</body>
+</html>
