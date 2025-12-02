@@ -7,7 +7,12 @@ Access the game at: http://localhost:5000
 from flask import Flask, render_template, jsonify, request
 import json
 import os
-from adventure_game_gui import Game, GameState, MoveType, ElementType
+
+# Prefer the pure-Python game logic (headless-friendly). Fall back to GUI module if needed.
+try:
+    from adventure_game import Game, MoveType, ElementType
+except Exception:
+    from adventure_game_gui import Game, MoveType, ElementType
 
 app = Flask(__name__)
 game_instance = None
@@ -17,6 +22,28 @@ def init_game():
     """Initialize a new game instance."""
     global game_instance
     game_instance = Game()
+    # If the Game implementation doesn't expose `locations` (CLI Game),
+    # provide a fallback mapping so the web UI can list locations.
+    if not hasattr(game_instance, 'locations'):
+        try:
+            import importlib
+            ag = importlib.import_module('adventure_game')
+            game_instance.locations = {
+                "Dark Forest": [lambda: ag.Enemy("Shadow Wraith", "Dark Spirit", 1)],
+                "Volcanic Crater": [lambda: ag.Enemy("Lava Elemental", "Elemental", 2)],
+                "Frozen Tundra": [lambda: ag.Enemy("Frost Giant", "Giant", 2)],
+                "Ancient Temple": [lambda: ag.Enemy("Cursed Priest", "Dark Mage", 3)],
+                "Abyss Gate": [lambda: ag.Enemy("Demon Lord", "Dark Entity", 4)],
+            }
+        except Exception:
+            # If that fails, set a minimal static list of locations
+            game_instance.locations = {
+                "Dark Forest": [],
+                "Volcanic Crater": [],
+                "Frozen Tundra": [],
+                "Ancient Temple": [],
+                "Abyss Gate": [],
+            }
     return game_instance
 
 @app.route('/')
@@ -60,7 +87,7 @@ def select_class():
         from adventure_game_gui import Ranger
         game_instance.player = Ranger(class_name)
     
-    game_instance.state = GameState.LOCATION_SELECT
+    game_instance.state = 'LOCATION_SELECT'
     
     return jsonify({
         'status': 'ok',
@@ -73,19 +100,69 @@ def select_location():
     """Select a battle location."""
     data = request.json
     location_name = data.get('location')
-    
-    if location_name in game_instance.locations:
-        enemy_factory = game_instance.locations[location_name]
-        enemy = enemy_factory()
-        game_instance.current_battle = game_instance.Battle([enemy])
-        game_instance.state = GameState.BATTLE
-        
+    # Attempt to use the locations mapping on the game instance. Some Game
+    # implementations (CLI) provide no factories, so we handle both cases.
+    if location_name in getattr(game_instance, 'locations', {}):
+        factories = game_instance.locations.get(location_name) or []
+        # factories may be a list of callables; pick the first available
+        enemy = None
+        for f in factories:
+            try:
+                if callable(f):
+                    enemy = f()
+                    break
+            except Exception:
+                continue
+
+        # If we couldn't produce an enemy via factories, try minimal fallback
+        if enemy is None:
+            # Try to instantiate a generic Enemy from the adventure module
+            try:
+                import importlib
+                ag = importlib.import_module('adventure_game')
+                enemy = ag.Enemy(location_name + " Foe", "Beast", 1)
+            except Exception:
+                return jsonify({'status': 'error', 'message': 'No enemy definitions available for this location'}), 500
+
+        # Create a Battle object from the same module as the game where possible
+        try:
+            # If the game class provides a Battle attribute, use it
+            if hasattr(game_instance, 'Battle'):
+                game_instance.current_battle = game_instance.Battle(game_instance.player, [enemy])
+            else:
+                # Fall back to the adventure_game Battle implementation if available
+                import importlib
+                ag = importlib.import_module('adventure_game')
+                game_instance.current_battle = ag.Battle(game_instance.player, [enemy])
+        except Exception:
+            # Last resort: attach a minimal battle-like object
+            class MinimalBattle:
+                def __init__(self, player, enemies):
+                    self.player = player
+                    self.enemies = enemies
+                    self.battle_log = ["Battle started"]
+                    self.battle_over = False
+                    self.victory = False
+                def enemy_turn(self):
+                    pass
+            game_instance.current_battle = MinimalBattle(game_instance.player, [enemy])
+
+        game_instance.state = 'BATTLE'
+
+        # Determine enemy HP safely
+        if hasattr(enemy, 'current_hp'):
+            enemy_hp_value = enemy.current_hp
+        elif hasattr(enemy, 'stats') and hasattr(enemy.stats, 'hp'):
+            enemy_hp_value = enemy.stats.hp
+        else:
+            enemy_hp_value = 0
+
         return jsonify({
             'status': 'ok',
             'state': 'BATTLE',
-            'enemy': enemy.name,
-            'player_hp': game_instance.player.current_hp,
-            'enemy_hp': enemy.current_hp
+            'enemy': getattr(enemy, 'name', 'Unknown'),
+            'player_hp': getattr(game_instance.player, 'current_hp', 0),
+            'enemy_hp': enemy_hp_value
         })
     
     return jsonify({'status': 'error', 'message': 'Location not found'})
@@ -97,7 +174,7 @@ def get_state():
         return jsonify({'status': 'error', 'message': 'Game not initialized'})
     
     state_info = {
-        'state': str(game_instance.state).split('.')[-1],
+        'state': str(game_instance.state).split('.')[-1] if game_instance and getattr(game_instance, 'state', None) else 'MENU',
         'player': None,
         'battle': None
     }
@@ -137,7 +214,7 @@ def execute_move():
     data = request.json
     move_name = data.get('move_name')
     
-    if not game_instance or not game_instance.current_battle:
+    if not game_instance or not getattr(game_instance, 'current_battle', None):
         return jsonify({'status': 'error', 'message': 'No active battle'})
     
     # Find the move
@@ -177,6 +254,7 @@ def get_locations():
     })
 
 if __name__ == '__main__':
-    print("Starting Adventure Game Web Server...")
-    print("Access the game at: http://localhost:5000")
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    port = int(os.environ.get('PORT', 5000))
+    debug = os.environ.get('FLASK_DEBUG', '0') == '1'
+    print(f"Starting Adventure Game Web Server on 0.0.0.0:{port} (debug={debug})")
+    app.run(debug=debug, host='0.0.0.0', port=port)

@@ -238,6 +238,26 @@
                 <div class="button-grid">
                     <button class="button" onclick="startNewGame()">New Game</button>
                     <button class="button" onclick="loadGame()">Load Game</button>
+                    <button class="button" onclick="showHowToPlay()">How To Play</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- How To Play Screen -->
+        <div id="howToPlayScreen" class="screen">
+            <div class="section">
+                <h2>How To Play</h2>
+                <p style="margin: 12px 0; color: #ccc;">Quick tips to get started:</p>
+                <ul style="margin-left: 18px; color: #ddd;">
+                    <li>Choose a class with a playstyle you enjoy (Warrior, Mage, Dark Knight, Paladin, Ranger).</li>
+                    <li>Manage HP and Mana carefully — healing items and resting help.</li>
+                    <li>Use special moves strategically (they often have cooldowns).</li>
+                    <li>Equip weapons to unlock or boost certain moves.</li>
+                    <li>Explore locations to find stronger enemies and better loot.</li>
+                </ul>
+                <p style="margin-top:10px; color: #ccc;">More detailed instructions are available in the repository's <a href="/static/HOW_TO_PLAY.md" style="color:#ffd700;">HOW_TO_PLAY.md</a> file.</p>
+                <div style="margin-top:18px; text-align:center;">
+                    <button class="button" onclick="switchScreen('menuScreen')">Back to Menu</button>
                 </div>
             </div>
         </div>
@@ -319,8 +339,17 @@
         const API_BASE = '';
 
         async function startNewGame() {
-            await fetch(`${API_BASE}/api/new-game`, { method: 'POST' });
-            showClassSelect();
+            try {
+                console.log('Starting new game...');
+                const res = await fetch(`${API_BASE}/api/new-game`, { method: 'POST' });
+                if (!res.ok) throw new Error('Failed to start new game');
+                const data = await res.json();
+                console.log('New game response:', data);
+                showClassSelect();
+            } catch (err) {
+                console.error('startNewGame error', err);
+                alert('Could not start a new game. Check the server console.');
+            }
         }
 
         async function loadGame() {
@@ -328,8 +357,12 @@
         }
 
         async function showClassSelect() {
-            const response = await fetch(`${API_BASE}/api/classes`);
-            const data = await response.json();
+            try {
+                console.log('Fetching classes...');
+                const response = await fetch(`${API_BASE}/api/classes`);
+                if (!response.ok) throw new Error('Failed to fetch classes');
+                const data = await response.json();
+                console.log('Classes:', data);
             
             const classButtons = document.getElementById('classButtons');
             classButtons.innerHTML = '';
@@ -346,18 +379,30 @@
         }
 
         async function selectClass(className) {
-            await fetch(`${API_BASE}/api/select-class`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ class_name: className })
-            });
-            
-            showLocationSelect();
+            try {
+                console.log('Selecting class', className);
+                const res = await fetch(`${API_BASE}/api/select-class`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ class_name: className })
+                });
+                if (!res.ok) throw new Error('Failed to select class');
+                const data = await res.json();
+                console.log('Select class response:', data);
+                showLocationSelect();
+            } catch (err) {
+                console.error('selectClass error', err);
+                alert('Could not select class. Check the server console.');
+            }
         }
 
         async function showLocationSelect() {
-            const response = await fetch(`${API_BASE}/api/locations`);
-            const data = await response.json();
+            try {
+                console.log('Fetching locations...');
+                const response = await fetch(`${API_BASE}/api/locations`);
+                if (!response.ok) throw new Error('Failed to fetch locations');
+                const data = await response.json();
+                console.log('Locations:', data);
             
             const locationButtons = document.getElementById('locationButtons');
             locationButtons.innerHTML = '';
@@ -374,13 +419,21 @@
         }
 
         async function selectLocation(location) {
-            await fetch(`${API_BASE}/api/select-location`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ location: location })
-            });
-            
-            showBattle();
+            try {
+                console.log('Selecting location', location);
+                const res = await fetch(`${API_BASE}/api/select-location`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ location: location })
+                });
+                if (!res.ok) throw new Error('Failed to select location');
+                const data = await res.json();
+                console.log('Select location response:', data);
+                showBattle();
+            } catch (err) {
+                console.error('selectLocation error', err);
+                alert('Could not select location. Check the server console.');
+            }
         }
 
         async function showBattle() {
@@ -479,6 +532,10 @@
             document.getElementById(screenId).classList.add('active');
         }
 
+        function showHowToPlay() {
+            switchScreen('howToPlayScreen');
+        }
+
         // Initialize
         window.onload = () => {
             switchScreen('menuScreen');
@@ -486,3 +543,4 @@
     </script>
 </body>
 </html>
+

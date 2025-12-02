@@ -77,7 +77,6 @@ class Move:
     cooldown: int = 0
 
 @dataclass
-@dataclass
 class Stat:
     hp: int = 100
     mana: int = 50
@@ -89,8 +88,16 @@ class Stat:
     speed: int = 10
 
     def get_total_stats(self):
-        return sum([self.hp, self.mana, self.strength, self.intelligence, 
-                   self.dexterity, self.defense, self.magic_defense, self.speed])
+        return sum([
+            self.hp,
+            self.mana,
+            self.strength,
+            self.intelligence,
+            self.dexterity,
+            self.defense,
+            self.magic_defense,
+            self.speed,
+        ])
 
 @dataclass
 class StatusEffect:

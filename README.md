@@ -1,10 +1,60 @@
 # Mystical Adventures: Realm of Magic & Mystery
 
-A complex fantasy adventure game with multiple magic systems, character classes, and strategic combat mechanics.
+A full-featured Python RPG adventure game with Pygame GUI, web interface, weapons, battles, and character progression.
+
+**Repository:** https://github.com/Purpl-1234/supreme-carnival
+
+## 🎮 Play Online
+
+**[Play the game now!](https://duty-beside-pine-plate.trycloudflare.com)** - Temporary public URL (created via Cloudflare Tunnel). This link is live while the tunnel is running from this workspace; for a permanent public link deploy to Render/Railway (see `DEPLOY.md`).
 
 ## Features
 
-### 🎮 Character Classes (5 Options)
+- **5 Playable Classes**: Warrior, Mage, Dark Knight, Paladin, Ranger
+- **14+ Enemy Types & 4 Bosses**: Dragons, Phoenixes, Demons, Gods, and legendary boss encounters
+- **⚔️ Weapon System**: Swords, Scythes, Sickles with damage bonuses and 15% synergy bonuses
+- **40+ Unique Moves**: Class-specific abilities with cooldowns and mana costs
+- **Status Effects**: Poison, burn, stun, slow, drain, and more
+- **💾 Save/Load**: Persist your progress with JSON saves
+- **Inventory System**: Potions, weapons, equipment management
+- **Visual Polish**: Floating damage numbers, glowing borders, boss badges, weapon display
+- **Web & GUI Versions**: Play in browser or with Pygame desktop app
+
+## Quick Start
+
+### Play Online (No Install)
+Click the link above and play instantly in your browser!
+
+### Run Locally
+
+**Requirements**: Python 3.12 and Pygame 2.6.1 (or newer)
+
+```bash
+# Clone repository
+git clone https://github.com/Purpl-1234/supreme-carnival.git
+cd supreme-carnival
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Run GUI version
+python adventure_game_gui.py
+
+# Or run web version
+# In production/cloud the server reads the `PORT` env var. Locally it defaults to 5000.
+python web_server.py
+# Then open http://localhost:5000
+```
+
+## Game Structure
+
+- `adventure_game_gui.py` - Main Pygame GUI (1500+ lines, fully featured)
+- `adventure_game.py` - CLI version with core logic
+- `web_server.py` - Flask backend for web play
+- `templates/game.html` - Web frontend
+- `requirements.txt` - Dependencies
+
+## Features Details
 
 1. **Warrior** - Physical powerhouse with earth affinities
    - High HP and Defense
